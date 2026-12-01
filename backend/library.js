@@ -4,24 +4,7 @@ const mongoose = require('mongoose')
 const allowedPlatforms = ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch', 'Other']
 const allowedStatuses = ['Not started', 'Playing', 'Completed']
 
-const libraryEntrySchema = new mongoose.Schema(
-{
-    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    gameName: { type: String, required: true, trim: true },
-    platform: { type: String, required: true, enum: allowedPlatforms },
-    hours: { type: Number, default: 0, min: 0 },
-    completionStatus: { type: String, default: 'Not started', enum: allowedStatuses },
-    rating: { type: Number, default: null, min: 1, max: 5 },
-    gameImage: { type: String, default: '' },
-    source: { type: String, default: 'manual', enum: ['manual', 'steam'] },
-},
-{ timestamps: true }
-)
-
-// Prevent duplicate games on the same platform for the same user
-libraryEntrySchema.index({ user: 1, gameName: 1, platform: 1 }, { unique: true })
-
-const LibraryEntry = mongoose.model('LibraryEntry', libraryEntrySchema)
+const LibraryEntry = require('./game')
 
 const router = express.Router()
 const parseLibraryJson = express.json({ limit: '16kb' })
