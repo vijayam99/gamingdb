@@ -70,7 +70,10 @@ export default function GameLibrary({ onAddManual, onImportSteam, onViewGame, on
 
                         <nav aria-label="Primary" className="flex items-center gap-5 text-sm font-medium text-slate-300">
                             <a href="/" className="text-white hover:text-violet-200">My Library</a>
-                            <a href="/friend-profile.html" className="hover:text-violet-200">Friends</a>
+                            {/* Vijayam Gupta: The friend profile preview is served by Vite in development. */}
+                            {import.meta.env.DEV && (
+                                <a href="/friend-profile.html" className="hover:text-violet-200">Friends</a>
+                            )}
                             <a href="/" className="hover:text-violet-200">Profile</a>
                         </nav>
                     </div>

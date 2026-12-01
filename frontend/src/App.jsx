@@ -87,6 +87,8 @@ export default function App() {
 
       setSignedInUsername('')
       setMode('login')
+      // Vijayam Gupta: Start the next sign-in at My Library.
+      setView('library')
     } catch {
       setError('Could not sign you out. Please try again.')
     } finally {
@@ -94,48 +96,48 @@ export default function App() {
     }
   }
 
-if (signedInUsername)
-{
+  // Vijayam Gupta: Keep the library as the signed-in home and open Steam import from it.
+  if (signedInUsername) {
     if (view === 'add-game')
     {
-        return (
-            <ManualEntry
-                onCancel={() => setView('library')}
-                onSignOut={handleSignOut}
-            />
-        )
+      return (
+        <ManualEntry
+          onCancel={() => setView('library')}
+          onSignOut={handleSignOut}
+        />
+      )
     }
 
     if (view === 'steam-import')
     {
-        return (
-            <div className="min-h-svh bg-slate-950 font-sans text-slate-100 antialiased [color-scheme:dark]">
-                <main className="mx-auto max-w-4xl px-4 py-7 sm:px-8 sm:py-11">
-                    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-8">
-                        <button
-                            type="button"
-                            onClick={() => setView('library')}
-                            className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-300"
-                        >
-                            ← Back to My Library
-                        </button>
+      return (
+        <div className="min-h-svh bg-slate-950 font-sans text-slate-100 antialiased [color-scheme:dark]">
+          <main className="mx-auto max-w-4xl px-4 py-7 sm:px-8 sm:py-11">
+            <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-8">
+              <button
+                type="button"
+                onClick={() => setView('library')}
+                className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-300"
+              >
+                ← Back to My Library
+              </button>
 
-                        <SteamImport />
-                    </section>
-                </main>
-            </div>
-        )
+              <SteamImport />
+            </section>
+          </main>
+        </div>
+      )
     }
 
     return (
-        <GameLibrary
-            onAddManual={() => setView('add-game')}
-            onImportSteam={() => setView('steam-import')}
-            onViewGame={(game) => alert(`View / Rate (UI-04) for ${game.gameName} coming soon.`)}
-            onSignOut={handleSignOut}
-        />
+      <GameLibrary
+        onAddManual={() => setView('add-game')}
+        onImportSteam={() => setView('steam-import')}
+        onViewGame={(game) => alert(`View / Rate (UI-04) for ${game.gameName} coming soon.`)}
+        onSignOut={handleSignOut}
+      />
     )
-}
+  }
 
   return (
     <main className="grid min-h-svh place-items-center bg-slate-950 px-4 py-10 text-white [color-scheme:dark]">
@@ -144,9 +146,8 @@ if (signedInUsername)
           <Gamepad2 className="size-7 text-violet-400" aria-hidden="true" />
           GamingDB
         </div>
-        {checkingSession ? (
-          <h1 id="account-heading" role="status" className="text-2xl font-bold">Checking your session…</h1>
-        ) : signedInUsername ? (
+        {/* Vijayam Gupta: Previous signed-in welcome kept for reference.
+        signedInUsername ? (
           <>
             <h1 id="account-heading" className="mb-6 break-words text-3xl font-bold tracking-tight">Welcome, {signedInUsername}.</h1>
             {import.meta.env.DEV && (
@@ -154,10 +155,15 @@ if (signedInUsername)
                 Preview Friend Profile
               </a>
             )}
+            <SteamImport />
             <button type="button" disabled={pending} onClick={handleSignOut} className="rounded-lg border border-slate-600 px-4 py-2.5 font-semibold hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-60">
               {pending ? 'Signing out…' : 'Sign out'}
             </button>
           </>
+        ) : null
+        */}
+        {checkingSession ? (
+          <h1 id="account-heading" role="status" className="text-2xl font-bold">Checking your session…</h1>
         ) : (
           <>
             <h1 id="account-heading" className="mb-6 text-3xl font-bold tracking-tight">
