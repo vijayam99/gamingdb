@@ -1,5 +1,8 @@
 import { Gamepad2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import GameLibrary from './GameLibrary'
+import ManualEntry from './ManualEntry'
+import SteamImport from './SteamImport'
 
 const inputClass = 'mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-white focus:border-violet-400 focus:outline-2 focus:outline-violet-400'
 
@@ -10,6 +13,7 @@ export default function App() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [createdUsername, setCreatedUsername] = useState('')
+  const [view, setView] = useState('library')
   const signingUp = mode === 'signup'
 
   useEffect(() => {
@@ -89,6 +93,49 @@ export default function App() {
       setPending(false)
     }
   }
+
+if (signedInUsername)
+{
+    if (view === 'add-game')
+    {
+        return (
+            <ManualEntry
+                onCancel={() => setView('library')}
+                onSignOut={handleSignOut}
+            />
+        )
+    }
+
+    if (view === 'steam-import')
+    {
+        return (
+            <div className="min-h-svh bg-slate-950 font-sans text-slate-100 antialiased [color-scheme:dark]">
+                <main className="mx-auto max-w-4xl px-4 py-7 sm:px-8 sm:py-11">
+                    <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-8">
+                        <button
+                            type="button"
+                            onClick={() => setView('library')}
+                            className="rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-300"
+                        >
+                            ← Back to My Library
+                        </button>
+
+                        <SteamImport />
+                    </section>
+                </main>
+            </div>
+        )
+    }
+
+    return (
+        <GameLibrary
+            onAddManual={() => setView('add-game')}
+            onImportSteam={() => setView('steam-import')}
+            onViewGame={(game) => alert(`View / Rate (UI-04) for ${game.gameName} coming soon.`)}
+            onSignOut={handleSignOut}
+        />
+    )
+}
 
   return (
     <main className="grid min-h-svh place-items-center bg-slate-950 px-4 py-10 text-white [color-scheme:dark]">
