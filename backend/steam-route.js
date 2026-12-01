@@ -2,15 +2,16 @@
 // **************************************************
 // Purpose: Used for getting json data from Steam API doesn't create own express server, will be used in index.js
 // **************************************************
-// Inputs: SteamID64 and a game's AppID
+// Inputs: SteamID64(found on steam profile page)
 // **************************************************
 // Returns:
 // ***Profile must be public***
 // json object with steamId:username ,profileUrl, appID(game), playtimeHours, achievements%, review(if there is one)
 
 const express = require('express')
+const Game = require('./game')
 const router = express.Router()
-const STEAM_API_KEY = process.env.STEAM_API_KEY
+const STEAM_API_KEY = process.env.STEAM_API_KEY // has to be in .env file in backend folder
 
 const STEAM_API =
   'https://api.steampowered.com'
@@ -111,6 +112,64 @@ async function findUserReview(appId, steamId) {
 }
 
 // **************************************************
+// Achievement helper (never throws)
+// **************************************************
+
+async function getAchievements(steamId, appId) {
+  try {
+    const data = await steamRequest(
+      'ISteamUserStats/GetPlayerAchievements/v1/',
+      { steamid: steamId, appid: appId, l: 'english' }
+    )
+
+    const list = data.playerstats?.achievements
+
+    if (!Array.isArray(list)) {
+      return { achievements: null, error: 'Game has no achievements.' }
+    }
+
+    const total = list.length
+    const unlocked = list.filter(a => a.achieved === 1).length
+
+    return {
+      achievements: {
+        unlocked,
+        total,
+        percentage: total > 0
+          ? Number(((unlocked / total) * 100).toFixed(2))
+          : null
+      },
+      error: null
+    }
+  } catch (error) {
+    console.warn('Achievement data unavailable:', appId, error.message)
+    return { achievements: null, error: error.message }
+  }
+}
+
+// **************************************************
+// Run an async function over a list, a few at a time
+// **************************************************
+
+async function mapWithLimit(items, limit, fn) {
+  const results = new Array(items.length)
+  let next = 0
+
+  async function worker() {
+    while (next < items.length) {
+      const index = next++
+      results[index] = await fn(items[index])
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker)
+  )
+
+  return results
+}
+
+// **************************************************
 // GET game information from a Steam library
 // **************************************************
 
@@ -138,9 +197,7 @@ router.get('/game/:steamId/:appId', async (req, res) => {
       })
     }
 
-    // **************************************************
-    // 1. Get Steam profile
-    // **************************************************
+    // Get Steam profile
 
     const profileData = await steamRequest(
       'ISteamUser/GetPlayerSummaries/v2/',
@@ -166,9 +223,7 @@ router.get('/game/:steamId/:appId', async (req, res) => {
       })
     }
 
-    // **************************************************
-    // 2. Get owned games and playtime
-    // **************************************************
+    // Get owned games and playtime
 
     const ownedGamesData = await steamRequest(
       'IPlayerService/GetOwnedGames/v1/',
@@ -202,53 +257,14 @@ router.get('/game/:steamId/:appId', async (req, res) => {
     const playtimeMinutes =
       game.playtime_forever || 0
 
-    // **************************************************
-    // 3. Get achievement statistics
-    // **************************************************
+    // 3. Get achievement stats (if any)
+    const { achievements, error: achievementsError } =
+      await getAchievements(steamId, appId)
 
-    let achievements = null
 
-    try {
-      const achievementData = await steamRequest(
-        'ISteamUserStats/GetPlayerAchievements/v1/',
-        {
-          steamid: steamId,
-          appid: appId,
-          l: 'english'
-        }
-      )
-
-      const achievementList =
-        achievementData.playerstats?.achievements
-
-      if (Array.isArray(achievementList)) {
-        const total = achievementList.length
-
-        const unlocked = achievementList.filter(
-          achievement => achievement.achieved === 1
-        ).length
-
-        achievements = {
-          unlocked,
-          total,
-
-          percentage: total > 0
-            ? Number(
-                ((unlocked / total) * 100).toFixed(2)
-              )
-            : null
-        }
-      }
-    } catch (error) {
-      console.warn(
-        'Achievement data unavailable:',
-        error.message
-      )
-    }
-
-    // **************************************************
-    // 4. Get the user's review, if available
-    // **************************************************
+    // Get the user's review, if possible. 
+    // This is a separate request to the Steam store, 
+    // not the API, and may fail if the review is not public or if the game has no reviews.
 
     let review = null
 
@@ -264,9 +280,7 @@ router.get('/game/:steamId/:appId', async (req, res) => {
       )
     }
 
-    // **************************************************
-    // 5. Return combined data
-    // **************************************************
+    // Return combined data
 
     return res.json({
       steamId: player.steamid,
@@ -285,6 +299,7 @@ router.get('/game/:steamId/:appId', async (req, res) => {
         ),
 
         achievements,
+        achievementsError,
 
         review
       }
@@ -295,6 +310,192 @@ router.get('/game/:steamId/:appId', async (req, res) => {
     return res.status(500).json({
       error: 'Failed to retrieve Steam data.'
     })
+  }
+})
+
+router.get('/library/:steamId', async (req, res) => {
+  try {
+    const { steamId } = req.params
+
+    if (!/^\d{17}$/.test(steamId)) {
+      return res.status(400).json({ error: 'Invalid SteamID64.' })
+    }
+
+    if (!STEAM_API_KEY) {
+      return res.status(500).json({ error: 'Steam API key is not configured.' })
+    }
+
+    const profileData = await steamRequest(
+      'ISteamUser/GetPlayerSummaries/v2/',
+      { steamids: steamId }
+    )
+
+    const player = profileData.response?.players?.[0]
+
+    if (!player) {
+      return res.status(404).json({ error: 'Steam profile not found.' })
+    }
+
+    if (player.communityvisibilitystate !== 3) {
+      return res.status(403).json({
+        error: 'Steam profile is private.',
+        publicProfileRequired: true
+      })
+    }
+
+    const ownedGamesData = await steamRequest(
+      'IPlayerService/GetOwnedGames/v1/',
+      {
+        steamid: steamId,
+        include_appinfo: '1',
+        include_played_free_games: '1'
+      }
+    )
+
+    const ownedGames = ownedGamesData.response?.games
+
+    if (!Array.isArray(ownedGames)) {
+      return res.status(403).json({
+        error: 'Steam game details are private or unavailable.',
+        gameLibraryPublicRequired: true
+      })
+    }
+
+    // Most played first.
+    const sorted = [...ownedGames].sort(
+      (a, b) => (b.playtime_forever || 0) - (a.playtime_forever || 0)
+    )
+
+    // Achievements need one Steam request per game, so only look up games
+    // that have been played, and only a few at a time.
+    const games = await mapWithLimit(sorted, 8, async (game) => {
+      const playtimeMinutes = game.playtime_forever || 0
+
+      let achievements = null
+      let achievementsError = null
+
+      if (playtimeMinutes > 0) {
+        ;({ achievements, error: achievementsError } =
+          await getAchievements(steamId, game.appid))
+      } else {
+        achievementsError = 'Not played yet.'
+      }
+
+      return {
+        appId: game.appid,
+        name: game.name,
+        iconUrl: game.img_icon_url
+          ? `https://media.steampowered.com/steamcommunity/public/images/apps/${game.appid}/${game.img_icon_url}.jpg`
+          : null,
+        playtimeMinutes,
+        playtimeHours: Number((playtimeMinutes / 60).toFixed(2)),
+        achievements,
+        achievementsError
+      }
+    })
+
+    return res.json({
+      steamId: player.steamid,
+      username: player.personaname,
+      avatar: player.avatarfull,
+      profileUrl: player.profileurl,
+      gameCount: games.length,
+      games
+    })
+  } catch (error) {
+    console.error('Steam library error:', error.message)
+
+    return res.status(500).json({ error: 'Failed to retrieve Steam library.' })
+  }
+})
+
+// **************************************************
+// POST selected Steam games into the user's profile (database)
+// Body: { steamId, appIds: [number, ...] }
+// Requires requireUser (uses req.userId).
+// Names and hours come from Steam again, not from the browser.
+// **************************************************
+
+router.post('/import', express.json({ limit: '100kb' }), async (req, res) => {
+  try {
+    const { steamId, appIds } = req.body ?? {}
+
+    if (typeof steamId !== 'string' || !/^\d{17}$/.test(steamId)) {
+      return res.status(400).json({ error: 'Invalid SteamID64.' })
+    }
+
+    if (
+      !Array.isArray(appIds) ||
+      appIds.length === 0 ||
+      appIds.length > 5000 ||
+      !appIds.every(id => Number.isInteger(id) && id > 0)
+    ) {
+      return res.status(400).json({ error: 'Select at least one game to add.' })
+    }
+
+    if (!STEAM_API_KEY) {
+      return res.status(500).json({ error: 'Steam API key is not configured.' })
+    }
+
+    const ownedGamesData = await steamRequest(
+      'IPlayerService/GetOwnedGames/v1/',
+      { steamid: steamId, include_appinfo: '1', include_played_free_games: '1' }
+    )
+
+    const ownedGames = ownedGamesData.response?.games
+
+    if (!Array.isArray(ownedGames)) {
+      return res.status(403).json({
+        error: 'Steam game details are private or unavailable.',
+        gameLibraryPublicRequired: true
+      })
+    }
+
+    const wanted = new Set(appIds)
+    const picked = ownedGames.filter(game => wanted.has(game.appid))
+
+    if (picked.length === 0) {
+      return res.status(404).json({ error: 'None of the selected games were found in that library.' })
+    }
+
+    // Skip games already on this user's profile (any source).
+    const existing = await Game.find({
+      user: req.userId,
+      gameName: { $in: picked.map(game => game.name) }
+    }).select('gameName').lean()
+
+    const existingNames = new Set(existing.map(game => game.gameName))
+
+    const docs = picked
+      .filter(game => !existingNames.has(game.name))
+      .map(game => {
+        const hours = Math.round((game.playtime_forever || 0) / 60)
+
+        return {
+          user: req.userId,
+          gameName: game.name,
+          platform: 'PC',
+          hours,
+          // Assumption: change these labels to match your app's statuses.
+          completionStatus: hours > 0 ? 'Playing' : 'Backlog',
+          rating: 0,
+          gameImage: `https://cdn.akamai.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
+          source: 'steam'
+        }
+      })
+
+    if (docs.length > 0) {
+      await Game.insertMany(docs)
+    }
+
+    return res.status(201).json({
+      added: docs.length,
+      skipped: picked.length - docs.length
+    })
+  } catch (error) {
+    console.error('Steam import error:', error.message)
+
+    return res.status(500).json({ error: 'Failed to add games to your profile.' })
   }
 })
 

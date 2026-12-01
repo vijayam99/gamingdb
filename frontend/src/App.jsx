@@ -1,5 +1,6 @@
 import { Gamepad2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import SteamImport from './SteamImport'
 
 const inputClass = 'mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-white focus:border-violet-400 focus:outline-2 focus:outline-violet-400'
 
@@ -107,6 +108,7 @@ export default function App() {
                 Preview Friend Profile
               </a>
             )}
+            <SteamImport />
             <button type="button" disabled={pending} onClick={handleSignOut} className="rounded-lg border border-slate-600 px-4 py-2.5 font-semibold hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-60">
               {pending ? 'Signing out…' : 'Sign out'}
             </button>
