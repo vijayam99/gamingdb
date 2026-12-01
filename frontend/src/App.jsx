@@ -102,6 +102,11 @@ export default function App() {
         ) : signedInUsername ? (
           <>
             <h1 id="account-heading" className="mb-6 break-words text-3xl font-bold tracking-tight">Welcome, {signedInUsername}.</h1>
+            {import.meta.env.DEV && (
+              <a href="/friend-profile.html" className="mb-4 block rounded-lg bg-violet-300 px-4 py-2.5 text-center font-semibold text-slate-950 hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300">
+                Preview Friend Profile
+              </a>
+            )}
             <button type="button" disabled={pending} onClick={handleSignOut} className="rounded-lg border border-slate-600 px-4 py-2.5 font-semibold hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-60">
               {pending ? 'Signing out…' : 'Sign out'}
             </button>
