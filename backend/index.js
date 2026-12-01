@@ -162,12 +162,15 @@ app.use(authPaths, (error, _req, res, _next) => {
 const friends = require('./friends')
 app.use('/api/friends', express.json({ limit: '2kb' }), requireUser, friends.router)
 
+const library = require('./library')
+app.use('/api/library', express.json({ limit: '16kb' }), requireUser, library.router)
+
 async function start() {
   await mongoose.connect(process.env.MONGODB_URI, {
     dbName: 'gamingdb',
     serverSelectionTimeoutMS: 10000,
   })
-  await Promise.all([User.init(), Session.init(), friends.FriendRequest.init()])
+  await Promise.all([User.init(), Session.init(), friends.FriendRequest.init(), library.LibraryEntry.init()])
 
   console.log('Connected to MongoDB')
 
