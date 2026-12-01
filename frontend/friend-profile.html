@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/index.css" />
+    <title>Friend Profile Preview | GamingDB</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import { createElement } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import FriendProfile from '/src/FriendProfile.jsx'
+
+      const sampleGames = [
+        { id: 'portal-2', title: 'Portal 2', platform: 'PC', progress: 'Completed', rating: 4 },
+        { id: 'stardew-valley', title: 'Stardew Valley', platform: 'Nintendo Switch', progress: 'Playing', rating: 5 },
+      ]
+      const query = new URLSearchParams(window.location.search)
+      const libraryRestricted = query.get('view') === 'restricted'
+      const showEmptyLibrary = query.get('empty') === '1'
+
+      createRoot(document.getElementById('root')).render(createElement(FriendProfile, {
+        username: 'playerAlex',
+        bio: 'I love puzzle games and cozy indie games.',
+        libraryRestricted,
+        games: libraryRestricted || showEmptyLibrary ? [] : sampleGames,
+      }))
+    </script>
+  </body>
+</html>
