@@ -1,7 +1,7 @@
 import { Gamepad2, LibraryBig } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-export default function GameLibrary({ onAddManual, onImportSteam, onViewGame, onSignOut })
+export default function GameLibrary({ onAddManual, onImportSteam, onEditProfile, onViewGame, onSignOut })
 {
     const [entries, setEntries] = useState([])
     const [loading, setLoading] = useState(true)
@@ -74,7 +74,7 @@ export default function GameLibrary({ onAddManual, onImportSteam, onViewGame, on
                             {import.meta.env.DEV && (
                                 <a href="/friend-profile.html" className="hover:text-violet-200">Friends</a>
                             )}
-                            <a href="/" className="hover:text-violet-200">Profile</a>
+                            <button type="button" onClick={onEditProfile} className="hover:text-violet-200 focus-visible:outline-2 focus-visible:outline-violet-400">Profile</button>
                         </nav>
                     </div>
 

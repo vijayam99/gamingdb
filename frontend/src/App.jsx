@@ -2,6 +2,7 @@ import { Gamepad2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import GameLibrary from './GameLibrary'
 import ManualEntry from './ManualEntry'
+import ProfileSettings from './ProfileSettings'
 import SteamImport from './SteamImport'
 
 const inputClass = 'mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-white focus:border-violet-400 focus:outline-2 focus:outline-violet-400'
@@ -98,6 +99,15 @@ export default function App() {
 
   // Vijayam Gupta: Keep the library as the signed-in home and open Steam import from it.
   if (signedInUsername) {
+    if (view === 'profile-edit') {
+      return (
+        <ProfileSettings
+          onCancel={() => setView('library')}
+          onSignOut={handleSignOut}
+        />
+      )
+    }
+
     if (view === 'add-game')
     {
       return (
@@ -133,6 +143,7 @@ export default function App() {
       <GameLibrary
         onAddManual={() => setView('add-game')}
         onImportSteam={() => setView('steam-import')}
+        onEditProfile={() => setView('profile-edit')}
         onViewGame={(game) => alert(`View / Rate (UI-04) for ${game.gameName} coming soon.`)}
         onSignOut={handleSignOut}
       />

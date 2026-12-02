@@ -24,7 +24,8 @@ const User = mongoose.model('User', new mongoose.Schema({
   username: { type: String, required: true, unique: true },
   passwordHash: { type: String, required: true, select: false },
   // Vijayam Gupta: Keep existing accounts' libraries friends-only by default for US-07.
-  bio: { type: String, default: '' },
+  bio: { type: String, default: '', maxlength: 1000 },
+  avatarUrl: { type: String, default: '', maxlength: 2048 },
   profileVisibility: { type: String, enum: ['Public', 'Friends-Only'], default: 'Friends-Only' },
 }))
 
@@ -164,6 +165,9 @@ app.use(authPaths, (error, _req, res, _next) => {
 
 const friends = require('./friends')
 app.use('/api/friends', express.json({ limit: '2kb' }), requireUser, friends.router)
+
+const profile = require('./profile')
+app.use('/api/profile', requireUser, profile.createProfileRouter(User))
 
 // use steam api steam-route.js file
 app.use('/api/steam', requireUser, require('./steam-route'))

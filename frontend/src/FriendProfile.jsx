@@ -1,6 +1,6 @@
 import { ArrowLeft, Gamepad2, LibraryBig, LockKeyhole, Star, UserRound } from 'lucide-react'
 
-export default function FriendProfile({ username = 'Friend profile', bio, games, libraryRestricted = false, message, friends = [], onFriendChange }) {
+export default function FriendProfile({ username = 'Friend profile', bio, avatarUrl, games, libraryRestricted = false, message, friends = [], onFriendChange }) {
   const LibraryNoticeIcon = libraryRestricted ? LockKeyhole : LibraryBig
   const selectedFriend = friends.some((friend) => friend.username === username) ? username : ''
 
@@ -37,8 +37,9 @@ export default function FriendProfile({ username = 'Friend profile', bio, games,
         </div>
         <div className="rounded-2xl border border-violet-300/15 bg-slate-900 bg-linear-to-br from-violet-500/15 to-transparent p-5 sm:p-8">
           <div className="flex items-start gap-4 sm:gap-5">
-            <div className="grid size-12 shrink-0 place-items-center rounded-xl border border-violet-300/20 bg-violet-400/15 text-violet-200 sm:size-16">
+            <div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-violet-300/20 bg-violet-400/15 text-violet-200 sm:size-16">
               <UserRound className="size-6 sm:size-8" aria-hidden="true" />
+              {avatarUrl && <img src={avatarUrl} alt="" onError={(event) => { event.currentTarget.hidden = true }} className="absolute inset-0 size-full object-cover" />}
             </div>
             <div className="min-w-0">
               <h1 className="wrap-break-word text-3xl font-bold tracking-tight text-white sm:text-4xl">{username}</h1>

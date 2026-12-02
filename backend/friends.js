@@ -220,7 +220,7 @@ router.get("/:username/profile", async (req, res) => {
   res.set("Cache-Control", "no-store");
   const username = req.params.username.trim().toLowerCase();
   const owner = await User.findOne({ username })
-    .select("username bio profileVisibility")
+    .select("username bio avatarUrl profileVisibility")
     .lean();
 
   if (!owner) return res.status(404).json({ error: "Player not found." });
@@ -250,7 +250,7 @@ router.get("/:username/profile", async (req, res) => {
     achievements: achievements[index],
   }));
 
-  return res.json({ username: owner.username, bio: owner.bio ?? "", games });
+  return res.json({ username: owner.username, bio: owner.bio ?? "", avatarUrl: owner.avatarUrl ?? "", games });
 });
 
 router.use((error, req, res, _next) => {
