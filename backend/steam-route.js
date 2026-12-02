@@ -20,7 +20,7 @@ const STEAM_API =
 // Steam API helper
 // **************************************************
 
-async function steamRequest(endpoint, params = {}) {
+async function steamRequest(endpoint, params = {}, signal) {
   const url = new URL(`${STEAM_API}/${endpoint}`)
 
   url.searchParams.set('key', STEAM_API_KEY)
@@ -29,7 +29,7 @@ async function steamRequest(endpoint, params = {}) {
     url.searchParams.set(key, value)
   }
 
-  const response = await fetch(url)
+  const response = await fetch(url, { signal })
 
   if (!response.ok) {
     throw new Error(`Steam API returned ${response.status}`)
@@ -115,11 +115,12 @@ async function findUserReview(appId, steamId) {
 // Achievement helper (never throws)
 // **************************************************
 
-async function getAchievements(steamId, appId) {
+async function getAchievements(steamId, appId, signal) {
   try {
     const data = await steamRequest(
       'ISteamUserStats/GetPlayerAchievements/v1/',
-      { steamid: steamId, appid: appId, l: 'english' }
+      { steamid: steamId, appid: appId, l: 'english' },
+      signal
     )
 
     const list = data.playerstats?.achievements
@@ -142,7 +143,7 @@ async function getAchievements(steamId, appId) {
       error: null
     }
   } catch (error) {
-    console.warn('Achievement data unavailable:', appId, error.message)
+    if (!signal?.aborted) console.warn('Achievement data unavailable:', appId, error.message)
     return { achievements: null, error: error.message }
   }
 }
@@ -167,6 +168,21 @@ async function mapWithLimit(items, limit, fn) {
   )
 
   return results
+}
+
+// Vijayam Gupta: Bound live Steam lookups so a slow provider can't hold up a friend profile.
+async function getLibraryAchievements(games) {
+  const signal = AbortSignal.timeout(4000)
+  return mapWithLimit(games, 8, async ({ steamId, steamAppId, source }) => {
+    if (!STEAM_API_KEY || source !== 'steam' || !steamId || !steamAppId || signal.aborted) return null
+
+    const { achievements } = await getAchievements(steamId, steamAppId, signal)
+    return achievements?.total ? achievements : null
+  })
+}
+
+function steamCoverUrl(appId) {
+  return `https://cdn.akamai.steamstatic.com/steam/apps/${appId}/header.jpg`
 }
 
 // **************************************************
@@ -462,7 +478,7 @@ router.post('/import', express.json({ limit: '100kb' }), async (req, res) => {
     const existing = await Game.find({
       user: req.userId,
       gameName: { $in: picked.map(game => game.name) }
-    }).select('gameName').lean()
+    }).select('gameName gameImage source +steamId +steamAppId').lean()
 
     const existingNames = new Set(existing.map(game => game.gameName))
 
@@ -479,8 +495,10 @@ router.post('/import', express.json({ limit: '100kb' }), async (req, res) => {
           // Assumption: change these labels to match your app's statuses.
           completionStatus: hours > 0 ? 'Playing' : 'Backlog',
           rating: 0,
-          gameImage: `https://cdn.akamai.steamstatic.com/steam/apps/${game.appid}/header.jpg`,
-          source: 'steam'
+          gameImage: steamCoverUrl(game.appid),
+          source: 'steam',
+          steamId,
+          steamAppId: game.appid,
         }
       })
 
@@ -488,9 +506,25 @@ router.post('/import', express.json({ limit: '100kb' }), async (req, res) => {
       await Game.insertMany(docs)
     }
 
+    // Vijayam Gupta: Re-import can fill in legacy Steam IDs without changing saved progress or ratings.
+    const appIdsByCover = new Map(picked.map(game => [steamCoverUrl(game.appid), game.appid]))
+    const legacyUpdates = existing.flatMap(entry => {
+      const steamAppId = appIdsByCover.get(entry.gameImage)
+      if (entry.source !== 'steam' || entry.steamId || entry.steamAppId || !steamAppId) return []
+
+      return [{
+        updateOne: {
+          filter: { _id: entry._id, user: req.userId, steamId: null, steamAppId: null },
+          update: { $set: { steamId, steamAppId } },
+        },
+      }]
+    })
+    const backfilled = legacyUpdates.length ? (await Game.bulkWrite(legacyUpdates)).modifiedCount : 0
+
     return res.status(201).json({
       added: docs.length,
-      skipped: picked.length - docs.length
+      skipped: picked.length - docs.length,
+      backfilled,
     })
   } catch (error) {
     console.error('Steam import error:', error.message)
@@ -500,3 +534,4 @@ router.post('/import', express.json({ limit: '100kb' }), async (req, res) => {
 })
 
 module.exports = router
+module.exports.getLibraryAchievements = getLibraryAchievements

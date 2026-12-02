@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/src/index.css" />
-    <title>Friend Profile Preview | GamingDB</title>
+    <title>Friend Profile | GamingDB</title>
   </head>
   <body>
     <div id="root"></div>
@@ -14,20 +14,78 @@
       import { createRoot } from 'react-dom/client'
       import FriendProfile from '/src/FriendProfile.jsx'
 
+      const root = createRoot(document.getElementById('root'))
+      const query = new URLSearchParams(window.location.search)
+      const libraryRestricted = query.get('view') === 'restricted'
+      const showEmptyLibrary = query.get('empty') === '1'
       const sampleGames = [
         { id: 'portal-2', title: 'Portal 2', platform: 'PC', progress: 'Completed', rating: 4 },
         { id: 'stardew-valley', title: 'Stardew Valley', platform: 'Nintendo Switch', progress: 'Playing', rating: 5 },
       ]
-      const query = new URLSearchParams(window.location.search)
-      const libraryRestricted = query.get('view') === 'restricted'
-      const showEmptyLibrary = query.get('empty') === '1'
 
-      createRoot(document.getElementById('root')).render(createElement(FriendProfile, {
-        username: 'playerAlex',
-        bio: 'I love puzzle games and cozy indie games.',
-        libraryRestricted,
-        games: libraryRestricted || showEmptyLibrary ? [] : sampleGames,
-      }))
+      function renderProfile(props) {
+        root.render(createElement(FriendProfile, props))
+      }
+
+      // Vijayam Gupta: Keep the selected profile in the URL so it can be opened directly.
+      function selectFriend(username) {
+        const profileQuery = new URLSearchParams({ friend: username })
+        window.location.search = profileQuery.toString()
+      }
+
+      async function loadFriend() {
+        renderProfile({ message: 'Loading your friends…' })
+        try {
+          const response = await fetch('/api/friends', { cache: 'no-store' })
+          if (response.status === 401) {
+            renderProfile({ message: 'Sign in to view a friend’s profile.' })
+            return
+          }
+          if (!response.ok) throw new Error('Could not load friends')
+
+          const friends = await response.json()
+          /* Vijayam Gupta: Previous username-only step, kept for reference.
+          const [friend] = await response.json()
+          renderProfile(friend
+            ? { username: friend.username }
+            : { message: 'You don’t have any accepted friends yet.' })
+          */
+
+          const username = query.get('friend')?.trim() || friends[0]?.username
+          if (!username) {
+            renderProfile({ message: 'You don’t have any accepted friends yet.' })
+            return
+          }
+
+          const profileResponse = await fetch(`/api/friends/${encodeURIComponent(username)}/profile`, { cache: 'no-store' })
+          if (profileResponse.status === 401) {
+            renderProfile({ message: 'Sign in to view a friend’s profile.' })
+            return
+          }
+          if (profileResponse.status === 404) {
+            renderProfile({ friends, onFriendChange: selectFriend, message: 'Player not found.' })
+            return
+          }
+          const profile = await profileResponse.json()
+          if (!profileResponse.ok && !(profileResponse.status === 403 && profile.libraryRestricted)) {
+            throw new Error('Could not load friend profile')
+          }
+          renderProfile({ ...profile, friends, onFriendChange: selectFriend })
+        } catch {
+          renderProfile({ message: 'Could not load your friends. Refresh to try again.' })
+        }
+      }
+
+      if (query.get('view') === 'sample' || libraryRestricted || showEmptyLibrary) {
+        renderProfile({
+          username: 'playerAlex',
+          bio: 'I love puzzle games and cozy indie games.',
+          libraryRestricted,
+          games: libraryRestricted || showEmptyLibrary ? [] : sampleGames,
+        })
+      } else {
+        loadFriend()
+      }
     </script>
   </body>
 </html>

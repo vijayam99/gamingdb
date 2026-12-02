@@ -23,6 +23,9 @@ const cookieOptions = {
 const User = mongoose.model('User', new mongoose.Schema({
   username: { type: String, required: true, unique: true },
   passwordHash: { type: String, required: true, select: false },
+  // Vijayam Gupta: Keep existing accounts' libraries friends-only by default for US-07.
+  bio: { type: String, default: '' },
+  profileVisibility: { type: String, enum: ['Public', 'Friends-Only'], default: 'Friends-Only' },
 }))
 
 const Session = mongoose.model('Session', new mongoose.Schema({
