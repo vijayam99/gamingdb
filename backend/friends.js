@@ -2,6 +2,8 @@ const express = require("express");
 const mongoose = require("mongoose");
 
 const User = mongoose.model("User");
+const LibraryEntry = require("./game");
+const { getLibraryAchievements } = require("./steam-route");
 
 const FriendRequest = mongoose.model(
   "FriendRequest",
@@ -31,9 +33,9 @@ const FriendRequest = mongoose.model(
 const router = express.Router();
 
 // Pending or accepted request between two users
-function findActive(a, b) {
+function findActive(a, b, statuses = ["Pending", "Accepted"]) {
   return FriendRequest.findOne({
-    status: { $in: ["Pending", "Accepted"] },
+    status: { $in: statuses },
     $or: [
       { sender: a, receiver: b },
       { sender: b, receiver: a },
@@ -211,6 +213,44 @@ router.get("/", async (req, res) => {
 
   // return friends list
   res.json(friends);
+});
+
+// Vijayam Gupta: US-07 checks library access before querying games or calling Steam.
+router.get("/:username/profile", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const username = req.params.username.trim().toLowerCase();
+  const owner = await User.findOne({ username })
+    .select("username bio profileVisibility")
+    .lean();
+
+  if (!owner) return res.status(404).json({ error: "Player not found." });
+
+  const visibility = owner.profileVisibility ?? "Friends-Only";
+  const isOwner = owner._id.equals(req.userId);
+  const canView = isOwner || visibility === "Public" || (
+    visibility === "Friends-Only" &&
+    await findActive(req.userId, owner._id, ["Accepted"]).select("_id").lean()
+  );
+
+  if (!canView) {
+    return res.status(403).json({ username: owner.username, libraryRestricted: true });
+  }
+
+  const entries = await LibraryEntry.find({ user: owner._id })
+    .select("gameName platform completionStatus rating source +steamId +steamAppId")
+    .sort({ createdAt: -1 })
+    .lean();
+  const achievements = await getLibraryAchievements(entries);
+  const games = entries.map((entry, index) => ({
+    id: entry._id,
+    title: entry.gameName,
+    platform: entry.platform,
+    progress: entry.completionStatus,
+    rating: entry.rating >= 1 && entry.rating <= 5 ? entry.rating : null,
+    achievements: achievements[index],
+  }));
+
+  return res.json({ username: owner.username, bio: owner.bio ?? "", games });
 });
 
 router.use((error, req, res, _next) => {
