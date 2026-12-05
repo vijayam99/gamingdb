@@ -12,6 +12,10 @@ export default function Friends({ onLibrary, onEditProfile, onSignOut }) {
   const [requestsError, setRequestsError] = useState("");
   const [busyId, setBusyId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0); // make friends list reload on refresh
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState(null);
+  const [searchError, setSearchError] = useState("");
+  const [searching, setSearching] = useState(false);
 
   // Load the friends list once when the page opens
   useEffect(() => {
@@ -82,6 +86,47 @@ export default function Friends({ onLibrary, onEditProfile, onSignOut }) {
     }
   }
 
+  // Search players by username; labels come from the backend
+  async function searchPlayers(text = query) {
+    const q = text.trim();
+    if (!q) return;
+    setSearching(true);
+    setSearchError("");
+    try {
+      const response = await fetch(
+        `/api/friends/search?q=${encodeURIComponent(q)}`,
+        { cache: "no-store" },
+      );
+      if (!response.ok) throw new Error("Search failed");
+      setResults(await response.json());
+    } catch {
+      setSearchError("Could not search players. Please try again.");
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  // Send a friend request, then refresh search labels and the request lists
+  async function addFriend(username) {
+    setSearchError("");
+    try {
+      const response = await fetch("/api/friends/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username }),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        setSearchError(result.error || "Could not send the request.");
+        return;
+      }
+      setRefreshKey((key) => key + 1);
+      searchPlayers();
+    } catch {
+      setSearchError("Could not reach the server. Please try again.");
+    }
+  }
+
   return (
     <div className="min-h-svh bg-slate-950 font-sans text-slate-100 antialiased [color-scheme:dark]">
       {/* Same header as My Library, with Friends as the active tab */}
@@ -136,6 +181,78 @@ export default function Friends({ onLibrary, onEditProfile, onSignOut }) {
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
           Friends
         </h1>
+        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold text-white">
+            Find Players
+          </h2>
+
+          <form
+            role="search"
+            onSubmit={(event) => {
+              event.preventDefault();
+              searchPlayers();
+            }}
+            className="flex gap-2"
+          >
+            <label htmlFor="player-search" className="sr-only">
+              Search by username
+            </label>
+            <input
+              id="player-search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search by username"
+              autoComplete="off"
+              className="w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-white focus:border-violet-400 focus:outline-2 focus:outline-violet-400"
+            />
+            <button
+              type="submit"
+              disabled={searching}
+              className="cursor-pointer rounded-lg bg-violet-300 px-4 py-2 font-semibold text-slate-950 hover:bg-violet-200 disabled:opacity-60"
+            >
+              {searching ? "Searching…" : "Search"}
+            </button>
+          </form>
+
+          {searchError && (
+            <p role="alert" className="mt-3 text-sm text-rose-300">
+              {searchError}
+            </p>
+          )}
+
+          {results &&
+            (results.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-400">No players found.</p>
+            ) : (
+              <ul className="mt-4 divide-y divide-slate-800">
+                {results.map((player) => (
+                  <li
+                    key={player.id}
+                    className="flex items-center justify-between gap-4 py-3"
+                  >
+                    <span className="font-medium text-slate-100">
+                      {player.username}
+                    </span>
+                    {player.label === "Add Friend" ? (
+                      <button
+                        type="button"
+                        onClick={() => addFriend(player.username)}
+                        className="cursor-pointer rounded-lg bg-violet-300 px-3 py-1.5 text-sm font-semibold text-slate-950 hover:bg-violet-200"
+                      >
+                        Add Friend
+                      </button>
+                    ) : (
+                      <span className="text-sm text-slate-400">
+                        {player.label === "Respond"
+                          ? "Sent you a request"
+                          : player.label}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </section>
         <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-6">
           <h2 className="mb-4 text-lg font-semibold text-white">
             Friend Requests
