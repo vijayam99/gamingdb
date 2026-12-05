@@ -15,7 +15,9 @@ export default function App() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [createdUsername, setCreatedUsername] = useState('')
-  const [view, setView] = useState('library')
+  const [view, setView] = useState(() =>
+    new URLSearchParams(window.location.search).get('view') === 'friends' ? 'friends' : 'library'
+  )
   const signingUp = mode === 'signup'
 
   useEffect(() => {

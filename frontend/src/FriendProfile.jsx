@@ -20,9 +20,12 @@ export default function FriendProfile({ username = 'Friend profile', bio, avatar
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-7 sm:px-8 sm:py-11">
         {/* Vijayam Gupta: Give the viewer a direct way back to their library. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <a href="/" className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-800 px-3 py-2 text-sm font-medium text-slate-300 hover:border-slate-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400">
+          <a
+            href="/?view=friends"
+            className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-800 px-3 py-2 text-sm font-medium text-slate-300 hover:border-slate-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400"
+          >
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Back to My Library
+            Back to Friends
           </a>
           {/* Vijayam Gupta: Select an accepted friend without adding edit controls. */}
           {(friends.length > 1 || (friends.length === 1 && !selectedFriend)) && (
