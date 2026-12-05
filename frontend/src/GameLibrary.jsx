@@ -1,7 +1,7 @@
 import { Gamepad2, LibraryBig } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-export default function GameLibrary({ onAddManual, onImportSteam, onEditProfile, onViewGame, onSignOut })
+export default function GameLibrary({ onAddManual, onImportSteam, onEditProfile, onFriends, onViewGame, onSignOut })
 {
     const [entries, setEntries] = useState([])
     const [loading, setLoading] = useState(true)
@@ -71,9 +71,7 @@ export default function GameLibrary({ onAddManual, onImportSteam, onEditProfile,
                         <nav aria-label="Primary" className="flex items-center gap-5 text-sm font-medium text-slate-300">
                             <a href="/" className="text-white hover:text-violet-200">My Library</a>
                             {/* Vijayam Gupta: The friend profile preview is served by Vite in development. */}
-                            {import.meta.env.DEV && (
-                                <a href="/friend-profile.html" className="hover:text-violet-200">Friends</a>
-                            )}
+                            <button type="button" onClick={onFriends} className="cursor-pointer hover:text-violet-200 focus-visible:outline-2 focus-visible:outline-violet-400">Friends</button>
                             <button type="button" onClick={onEditProfile} className="hover:text-violet-200 focus-visible:outline-2 focus-visible:outline-violet-400">Profile</button>
                         </nav>
                     </div>
