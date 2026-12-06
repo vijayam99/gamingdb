@@ -1,4 +1,4 @@
-import { Gamepad2 } from 'lucide-react'
+import { ArrowLeft, Gamepad2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 const inputClass =
@@ -89,47 +89,52 @@ export default function ManualEntry({ onCancel, onSignOut })
     return (
         <div className="min-h-svh bg-slate-950 font-sans text-slate-100 antialiased [color-scheme:dark]">
             <header className="border-b border-slate-800/80">
-                <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-8">
-                    <div className="flex items-center gap-6">
-                        <a
-                            href="/"
-                            className="inline-flex items-center gap-2.5 rounded-md font-semibold tracking-tight text-white hover:text-violet-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400"
-                        >
-                            <span className="grid size-8 place-items-center rounded-lg bg-violet-500/15 text-violet-300">
-                                <Gamepad2 className="size-5" aria-hidden="true" />
-                            </span>
-                            <span>GamingDB</span>
-                        </a>
+                <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 px-5 py-4 sm:px-8 md:grid-cols-[auto_minmax(0,1fr)_auto] lg:px-12">
+                    <a
+                        href="/"
+                        className="inline-flex items-center gap-2.5 rounded-md font-semibold tracking-tight text-white hover:text-violet-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400"
+                    >
+                        <span className="grid size-10 place-items-center rounded-xl border border-violet-300/20 bg-violet-400/15 text-violet-200">
+                            <Gamepad2 className="size-5" aria-hidden="true" />
+                        </span>
+                        <span>GamingDB</span>
+                    </a>
 
-                        <nav aria-label="Primary" className="flex items-center gap-5 text-sm font-medium text-slate-300">
-                            <a href="/" className="text-white hover:text-violet-200">My Library</a>
-                            <a href="/" className="hover:text-violet-200">Friends</a>
-                            <a href="/" className="hover:text-violet-200">Profile</a>
-                        </nav>
-                    </div>
+                    <nav aria-label="Primary" className="col-span-2 row-start-2 flex flex-wrap items-center gap-1 text-sm font-medium text-slate-300 md:col-span-1 md:col-start-2 md:row-start-1 md:ml-3">
+                        <a href="/" className="rounded-md bg-violet-400/15 px-3 py-2 text-violet-100 focus-visible:outline-2 focus-visible:outline-violet-400">My Library</a>
+                        <a href="/" className="rounded-md px-3 py-2 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-400">Friends</a>
+                        <a href="/" className="rounded-md px-3 py-2 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-violet-400">Profile</a>
+                    </nav>
 
                     <button
                         type="button"
                         onClick={onSignOut}
-                        className="rounded-md text-sm font-medium text-slate-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400"
+                        className="col-start-2 row-start-1 rounded-md border border-slate-800 px-3 py-2 text-sm font-medium text-slate-300 hover:border-slate-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 md:col-start-3"
                     >
                         Log out
                     </button>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-4xl px-4 py-7 sm:px-8 sm:py-11">
+            <main className="mx-auto max-w-5xl space-y-4 px-5 py-8 sm:px-8 sm:py-11 lg:px-12">
+                <button type="button" onClick={handleCancel} disabled={pending} className="inline-flex items-center gap-2 rounded-md px-2 py-2 text-sm font-medium text-slate-300 hover:text-white focus-visible:outline-2 focus-visible:outline-violet-400 disabled:opacity-60">
+                    <ArrowLeft className="size-4" aria-hidden="true" /> Back to My Library
+                </button>
                 <section
-                    className="rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-xl sm:p-8"
+                    className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900"
                     aria-labelledby="add-game-heading"
                 >
-                    <h1 id="add-game-heading" className="mb-6 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                        Add a Game
-                    </h1>
+                    <div className="flex items-center gap-4 border-b border-slate-800 bg-linear-to-br from-violet-500/15 to-transparent p-5 sm:px-8">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-400/15 text-violet-200">
+                            <Plus className="size-5" aria-hidden="true" />
+                        </span>
+                        <h1 id="add-game-heading" className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Add a Game</h1>
+                    </div>
 
-                    <form noValidate onSubmit={handleSubmit} className="space-y-5">
-                        <fieldset disabled={pending} className="space-y-5">
-                            <div className="grid gap-5 sm:grid-cols-2">
+                    <form noValidate onSubmit={handleSubmit} className="space-y-6 p-5 sm:p-8">
+                        <fieldset disabled={pending} className="min-w-0 space-y-6">
+                            <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
+                                <legend className="mb-3 text-sm font-semibold text-violet-200">Game details</legend>
                                 <div>
                                     <label htmlFor="gameName" className="text-sm font-medium text-slate-200">
                                         Game title *
@@ -163,12 +168,13 @@ export default function ManualEntry({ onCancel, onSignOut })
                                         <option value="Other">Other</option>
                                     </select>
                                 </div>
-                            </div>
+                            </fieldset>
 
-                            <div className="grid gap-5 sm:grid-cols-2">
+                            <fieldset className="grid min-w-0 gap-4 sm:grid-cols-2">
+                                <legend className="mb-3 text-sm font-semibold text-violet-200">Optional details</legend>
                                 <div>
                                     <label htmlFor="hours" className="text-sm font-medium text-slate-200">
-                                        Hours played (optional)
+                                            Hours played
                                     </label>
                                     <input
                                         id="hours"
@@ -184,7 +190,7 @@ export default function ManualEntry({ onCancel, onSignOut })
 
                                 <div>
                                     <label htmlFor="completionStatus" className="text-sm font-medium text-slate-200">
-                                        Completion status (optional)
+                                            Completion status
                                     </label>
                                     <select
                                         id="completionStatus"
@@ -197,12 +203,9 @@ export default function ManualEntry({ onCancel, onSignOut })
                                         <option value="Completed">Completed</option>
                                     </select>
                                 </div>
-                            </div>
-
-                            <div className="grid gap-5 sm:grid-cols-2">
-                                <div>
+                                <div className="sm:col-span-2">
                                     <label htmlFor="gameImage" className="text-sm font-medium text-slate-200">
-                                        Cover image (optional)
+                                        Cover image
                                     </label>
                                     <input
                                         id="gameImage"
@@ -213,11 +216,11 @@ export default function ManualEntry({ onCancel, onSignOut })
                                         className={inputClass}
                                     />
                                 </div>
-                            </div>
+                            </fieldset>
                         </fieldset>
 
-                        <div className="grid items-start gap-5 pt-2 sm:grid-cols-2">
-                            <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex flex-col gap-3 border-t border-slate-800 pt-4">
+                            <div className="order-2 flex flex-wrap items-center gap-3">
                                 <button
                                     type="submit"
                                     disabled={pending}
@@ -235,7 +238,7 @@ export default function ManualEntry({ onCancel, onSignOut })
                                 </button>
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="space-y-2 empty:hidden">
                                 {success && (
                                     <div
                                         role="status"
