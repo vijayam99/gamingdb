@@ -34,16 +34,15 @@
       }
 
       async function loadFriend() {
-        renderProfile({ message: 'Loading your friends…' })
+        renderProfile({ message: 'Loading profile…', signedIn: false })
         try {
+          const requestedUsername = query.get('friend')?.trim()
           const response = await fetch('/api/friends', { cache: 'no-store' })
-          if (response.status === 401) {
-            renderProfile({ message: 'Sign in to view a friend’s profile.' })
-            return
-          }
-          if (!response.ok) throw new Error('Could not load friends')
+          const signedIn = response.ok
+          if (!signedIn && response.status !== 401) throw new Error('Could not load friends')
 
-          const friends = await response.json()
+          // Vijayam Gupta: US-08 opens a direct profile link even when the visitor has no friends session.
+          const friends = signedIn ? await response.json() : []
           /* Vijayam Gupta: Previous username-only step, kept for reference.
           const [friend] = await response.json()
           renderProfile(friend
@@ -51,26 +50,30 @@
             : { message: 'You don’t have any accepted friends yet.' })
           */
 
-          const username = query.get('friend')?.trim() || friends[0]?.username
+          const username = requestedUsername || friends[0]?.username
           if (!username) {
-            renderProfile({ message: 'You don’t have any accepted friends yet.' })
+            const message = signedIn
+              ? 'You don’t have any accepted friends yet.'
+              : 'Open a public profile link or sign in to view your friends.'
+            renderProfile({ message, signedIn })
             return
           }
 
           const profileResponse = await fetch(`/api/friends/${encodeURIComponent(username)}/profile`, { cache: 'no-store' })
           if (profileResponse.status === 401) {
-            renderProfile({ message: 'Sign in to view a friend’s profile.' })
+            const { libraryRestricted } = await profileResponse.json()
+            renderProfile({ libraryRestricted, signedIn: false })
             return
           }
           if (profileResponse.status === 404) {
-            renderProfile({ friends, onFriendChange: selectFriend, message: 'Player not found.' })
+            renderProfile({ friends, onFriendChange: selectFriend, signedIn, message: 'Player not found.' })
             return
           }
           const profile = await profileResponse.json()
           if (!profileResponse.ok && !(profileResponse.status === 403 && profile.libraryRestricted)) {
             throw new Error('Could not load friend profile')
           }
-          renderProfile({ ...profile, friends, onFriendChange: selectFriend })
+          renderProfile({ ...profile, friends, onFriendChange: selectFriend, signedIn })
         } catch {
           renderProfile({ message: 'Could not load your friends. Refresh to try again.' })
         }
