@@ -4,6 +4,7 @@ import GameLibrary from './GameLibrary'
 import ManualEntry from './ManualEntry'
 import ProfileSettings from './ProfileSettings'
 import SteamImport from './SteamImport'
+import Friends from './Friends'
 
 const inputClass = 'mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-white focus:border-violet-400 focus:outline-2 focus:outline-violet-400'
 
@@ -14,7 +15,9 @@ export default function App() {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [createdUsername, setCreatedUsername] = useState('')
-  const [view, setView] = useState('library')
+  const [view, setView] = useState(() =>
+    new URLSearchParams(window.location.search).get('view') === 'friends' ? 'friends' : 'library'
+  )
   const signingUp = mode === 'signup'
 
   useEffect(() => {
@@ -139,11 +142,22 @@ export default function App() {
       )
     }
 
+    if (view === 'friends') {
+      return (
+        <Friends
+          onLibrary={() => setView('library')}
+          onEditProfile={() => setView('profile-edit')}
+          onSignOut={handleSignOut}
+        />
+      )
+    }
+
     return (
       <GameLibrary
         onAddManual={() => setView('add-game')}
         onImportSteam={() => setView('steam-import')}
         onEditProfile={() => setView('profile-edit')}
+        onFriends={() => setView('friends')}
         onViewGame={(game) => alert(`View / Rate (UI-04) for ${game.gameName} coming soon.`)}
         onSignOut={handleSignOut}
       />
