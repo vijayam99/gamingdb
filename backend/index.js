@@ -60,12 +60,23 @@ function readSessionId(req) {
   return cookie ? hashSessionToken(cookie[1]) : null
 }
 
-async function requireUser(req, res, next) {
+async function getRequestUserId(req) {
   const id = readSessionId(req)
   const session = id && await Session.findOne({ _id: id, expiresAt: { $gt: new Date() } })
-  if (!session) return res.status(401).json({ error: 'Sign in to continue.' })
+  return session?.user
+}
 
-  req.userId = session.user
+async function requireUser(req, res, next) {
+  const userId = await getRequestUserId(req)
+  if (!userId) return res.status(401).json({ error: 'Sign in to continue.' })
+
+  req.userId = userId
+  return next()
+}
+
+// Vijayam Gupta: US-08 reads a session when present so the same profile URL works for visitors.
+async function optionalUser(req, _res, next) {
+  req.userId = await getRequestUserId(req)
   return next()
 }
 
@@ -164,6 +175,8 @@ app.use(authPaths, (error, _req, res, _next) => {
 })
 
 const friends = require('./friends')
+// US-08 is limited to this read endpoint. The friends router below still requires login.
+app.get('/api/friends/:username/profile', optionalUser, friends.readProfile, friends.handleFriendsError)
 app.use('/api/friends', express.json({ limit: '2kb' }), requireUser, friends.router)
 
 const profile = require('./profile')

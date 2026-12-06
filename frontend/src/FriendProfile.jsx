@@ -1,6 +1,6 @@
 import { ArrowLeft, Gamepad2, LibraryBig, LockKeyhole, Star, UserRound } from 'lucide-react'
 
-export default function FriendProfile({ username = 'Friend profile', bio, avatarUrl, games, libraryRestricted = false, message, friends = [], onFriendChange }) {
+export default function FriendProfile({ username = 'Friend profile', bio, avatarUrl, games, libraryRestricted = false, message, friends = [], onFriendChange, signedIn = true }) {
   const LibraryNoticeIcon = libraryRestricted ? LockKeyhole : LibraryBig
   const selectedFriend = friends.some((friend) => friend.username === username) ? username : ''
 
@@ -18,14 +18,14 @@ export default function FriendProfile({ username = 'Friend profile', bio, avatar
       </header>
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-7 sm:px-8 sm:py-11">
-        {/* Vijayam Gupta: Give the viewer a direct way back to their library. */}
+        {/* Vijayam Gupta: Send guests to account access and keep the signed-in Friends link. */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <a
-            href="/?view=friends"
+            href={signedIn ? '/?view=friends' : '/'}
             className="inline-flex min-h-9 items-center gap-2 rounded-md border border-slate-800 px-3 py-2 text-sm font-medium text-slate-300 hover:border-slate-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-400"
           >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Back to Friends
+            {signedIn && <ArrowLeft className="size-4" aria-hidden="true" />}
+            {signedIn ? 'Back to Friends' : 'Sign in or create an account'}
           </a>
           {/* Vijayam Gupta: Select an accepted friend without adding edit controls. */}
           {(friends.length > 1 || (friends.length === 1 && !selectedFriend)) && (

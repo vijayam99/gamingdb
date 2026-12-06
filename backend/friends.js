@@ -216,7 +216,8 @@ router.get("/", async (req, res) => {
 });
 
 // Vijayam Gupta: US-07 checks library access before querying games or calling Steam.
-router.get("/:username/profile", async (req, res) => {
+// Vijayam Gupta: US-08 lets guests read public profiles and withholds private profile details.
+async function readProfile(req, res) {
   res.set("Cache-Control", "no-store");
   const username = req.params.username.trim().toLowerCase();
   const owner = await User.findOne({ username })
@@ -226,13 +227,14 @@ router.get("/:username/profile", async (req, res) => {
   if (!owner) return res.status(404).json({ error: "Player not found." });
 
   const visibility = owner.profileVisibility ?? "Friends-Only";
-  const isOwner = owner._id.equals(req.userId);
-  const canView = isOwner || visibility === "Public" || (
-    visibility === "Friends-Only" &&
-    await findActive(req.userId, owner._id, ["Accepted"]).select("_id").lean()
-  );
+  const viewerId = req.userId;
+  const canView = visibility === "Public" || (viewerId && (
+    owner._id.equals(viewerId) || (visibility === "Friends-Only" &&
+      await findActive(viewerId, owner._id, ["Accepted"]).select("_id").lean())
+  ));
 
   if (!canView) {
+    if (!viewerId) return res.status(401).json({ libraryRestricted: true });
     return res.status(403).json({ username: owner.username, libraryRestricted: true });
   }
 
@@ -251,13 +253,15 @@ router.get("/:username/profile", async (req, res) => {
   }));
 
   return res.json({ username: owner.username, bio: owner.bio ?? "", avatarUrl: owner.avatarUrl ?? "", games });
-});
+}
 
-router.use((error, req, res, _next) => {
+function handleFriendsError(error, _req, res, _next) {
   console.error("Friends request failed:", error.name, error.code ?? "");
   res
     .status(500)
     .json({ error: "Could not complete the request. Please try again." });
-});
+}
 
-module.exports = { router, FriendRequest, findActive };
+router.use(handleFriendsError);
+
+module.exports = { router, FriendRequest, findActive, readProfile, handleFriendsError };
