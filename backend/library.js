@@ -66,6 +66,65 @@ router.post('/', parseLibraryJson, async (req, res) =>
     }
 })
 
+router.patch('/:id', async (req, res) =>
+{
+    try
+    {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id))
+            return res.status(400).json({ error: 'Invalid game ID.' })
+        
+
+        const updates = {}
+
+        if (req.body.rating !== undefined)
+        {
+            const numericRating = Number(req.body.rating)
+            if (Number.isNaN(numericRating) || numericRating < 0 || numericRating > 5)
+                return res.status(400).json({ error: 'Rating must be between 0 and 5.' })
+            
+            updates.rating = numericRating
+        }
+
+        if (req.body.hours !== undefined)
+        {
+            const numericHours = Number(req.body.hours)
+            if (Number.isNaN(numericHours) || numericHours < 0)
+                return res.status(400).json({ error: 'Hours played must be 0 or greater.' })
+            
+            updates.hours = numericHours
+        }
+
+        if (req.body.completionStatus !== undefined)
+        {
+            if (!allowedStatuses.includes(req.body.completionStatus))
+                return res.status(400).json({ error: 'Invalid completion status.' })
+            
+            updates.completionStatus = req.body.completionStatus
+        }
+
+        if (req.body.gameImage !== undefined)
+            updates.gameImage = String(req.body.gameImage).trim()
+        
+
+        const updated = await LibraryEntry.findOneAndUpdate(
+            { _id: req.params.id, user: req.userId },
+            { $set: updates },
+            { new: true, runValidators: true }
+        )
+
+        if (!updated)
+            return res.status(404).json({ error: 'Game not found in your library.' })
+        
+
+        return res.json({ entry: updated })
+    }
+    catch (err)
+    {
+        console.error('Error updating game:', err)
+        return res.status(500).json({ error: 'Could not update game.' })
+    }
+})
+
 router.use((error, _req, res, _next) =>
 {
     if (error.status === 413)
