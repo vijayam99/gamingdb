@@ -189,11 +189,11 @@ router.put("/requests/:id/:action", async (req, res) => {
 // GET /api/friends
 router.get("/", async (req, res) => {
   // Find users who's status is Accepted AND (sender OR receiver).
-  // Populate/replace each sender and receiver userId with username field.
+  // Populate/replace each sender and receiver userId with friend display fields.
   const accepted = await FriendRequest.find({
     status: "Accepted",
     $or: [{ sender: req.userId }, { receiver: req.userId }],
-  }).populate("sender receiver", "username");
+  }).populate("sender receiver", "username avatarUrl");
 
   // For each accepted request, pick which one isn't the current user and add to friends.
   const friends = [];
@@ -207,6 +207,7 @@ router.get("/", async (req, res) => {
     friends.push({
       id: friend._id,
       username: friend.username,
+      avatarUrl: friend.avatarUrl ?? "",
       since: request.respondedAt,
     });
   }

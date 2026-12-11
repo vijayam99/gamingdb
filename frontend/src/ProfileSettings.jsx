@@ -2,12 +2,15 @@ import { ArrowLeft, Gamepad2, Globe, LockKeyhole, UserRound } from 'lucide-react
 import { useEffect, useState } from 'react'
 
 const inputClass = 'mt-2 w-full rounded-lg border border-slate-600 bg-slate-950 px-3 py-2.5 text-white focus:border-violet-400 focus:outline-2 focus:outline-violet-400'
+const maxAvatarBytes = 1024 * 1024
+const acceptedAvatarTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 
 export default function ProfileSettings({ onCancel, onSignOut }) {
   const [profile, setProfile] = useState({ username: '', bio: '', avatarUrl: '', profileVisibility: 'Friends-Only' })
   const [loading, setLoading] = useState(true)
   const [loadFailed, setLoadFailed] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [avatarUploading, setAvatarUploading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -60,6 +63,39 @@ export default function ProfileSettings({ onCancel, onSignOut }) {
     } finally {
       setSaving(false)
     }
+  }
+
+  function handleAvatarUpload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setError('')
+    setNotice('')
+    if (!acceptedAvatarTypes.includes(file.type)) {
+      setError('Choose a PNG, JPEG, WebP, or GIF image.')
+      return
+    }
+    if (file.size > maxAvatarBytes) {
+      setError('Choose an image no larger than 1 MB.')
+      return
+    }
+
+    setAvatarUploading(true)
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        setError('Could not read that image. Please try another file.')
+      } else {
+        setProfile((current) => ({ ...current, avatarUrl: reader.result }))
+      }
+      setAvatarUploading(false)
+    }
+    reader.onerror = () => {
+      setError('Could not read that image. Please try another file.')
+      setAvatarUploading(false)
+    }
+    reader.readAsDataURL(file)
   }
 
   return (
@@ -119,21 +155,39 @@ export default function ProfileSettings({ onCancel, onSignOut }) {
               </div>
 
               <div>
-                <label htmlFor="profile-avatar" className="font-medium">Avatar URL</label>
+                <label htmlFor="profile-avatar-upload" className="font-medium">Upload avatar</label>
                 <input
-                  id="profile-avatar"
+                  id="profile-avatar-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleAvatarUpload}
+                  disabled={avatarUploading || saving}
+                  className={`${inputClass} file:mr-3 file:rounded-md file:border-0 file:bg-violet-300 file:px-3 file:py-1.5 file:font-semibold file:text-slate-950`}
+                  aria-describedby="profile-avatar-hint"
+                />
+                <p id="profile-avatar-hint" className="mt-1 text-sm text-slate-400">PNG, JPEG, WebP, or GIF up to 1 MB. The image is saved with your profile.</p>
+                <label htmlFor="profile-avatar-url" className="mt-3 block text-sm font-medium text-slate-300">Or use an image URL</label>
+                <input
+                  id="profile-avatar-url"
                   type="url"
                   inputMode="url"
                   autoCapitalize="none"
                   maxLength={2048}
                   pattern="https://.+"
                   placeholder="https://example.com/avatar.png"
-                  value={profile.avatarUrl}
+                  value={profile.avatarUrl.startsWith('data:') ? '' : profile.avatarUrl}
                   onChange={(event) => setProfile({ ...profile, avatarUrl: event.target.value })}
                   className={inputClass}
-                  aria-describedby="profile-avatar-hint"
                 />
-                <p id="profile-avatar-hint" className="mt-1 text-sm text-slate-400">Use a secure HTTPS image URL. Leave blank to remove your avatar.</p>
+                {profile.avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setProfile({ ...profile, avatarUrl: '' })}
+                    className="mt-2 rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:border-slate-500 hover:text-white focus-visible:outline-2 focus-visible:outline-violet-400"
+                  >
+                    Remove avatar
+                  </button>
+                )}
               </div>
 
               <div>
@@ -158,8 +212,8 @@ export default function ProfileSettings({ onCancel, onSignOut }) {
               <div className="space-y-3 border-t border-slate-800 pt-4">
                 {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">{error}</p>}
                 {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}
-                <button type="submit" disabled={saving} className="rounded-lg bg-violet-300 px-4 py-2.5 font-semibold text-slate-950 hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-60">
-                  {saving ? 'Saving…' : 'Save changes'}
+                <button type="submit" disabled={saving || avatarUploading} className="rounded-lg bg-violet-300 px-4 py-2.5 font-semibold text-slate-950 hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-60">
+                  {avatarUploading ? 'Reading image…' : saving ? 'Saving…' : 'Save changes'}
                 </button>
               </div>
             </form>

@@ -4,7 +4,7 @@ const { validateProfileUpdate } = require('./profile-validation')
 function createProfileRouter(User) {
   const router = express.Router()
 
-  router.use(express.json({ limit: '5kb' }))
+  router.use(express.json({ limit: '2mb' }))
 
   router.get('/', async (req, res) => {
     res.set('Cache-Control', 'no-store')
