@@ -4,6 +4,68 @@ GamingDB is a game library and social prototype built by Team 04 for ICSI 418Y S
 
 **Team 04** — Zachary Casso, James Corino, James Finn, Vijayam Gupta, and Eric Maizner.
 
+## Prerequisites
+ 
+- [Node.js](https://nodejs.org/) 20 or newer (includes npm)
+- A [MongoDB Atlas](https://www.mongodb.com/atlas) cluster, with your IP address allowed under Network Access
+- A Steam Web API key (see [Configuration](#configuration))
+ 
+## Installation
+ 
+Clone the repository, then install dependencies for each part. Run these in two steps.
+ 
+```bash
+git clone https://github.com/YOUR_ORG/YOUR_REPO.git
+cd YOUR_REPO
+```
+ 
+**Backend**
+ 
+```bash
+cd backend
+npm install
+```
+ 
+**Frontend** (from the repository root)
+ 
+```bash
+cd frontend
+npm install
+```
+ 
+## Configuration
+ 
+The backend reads its settings from a `.env` file in the `backend/` folder.
+ 
+1. Create the file:
+ 
+   ```bash
+   cd backend
+   cp .env.example .env     # macOS / Linux
+   copy .env.example .env   # Windows (Command Prompt)
+   ```
+ 
+   If there is no `.env.example`, create `backend/.env` by hand.
+ 
+2. Put your own values in it, using the template below.
+ 
+```env
+MONGODB_URI=mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/
+STEAM_API_KEY=YOUR_STEAM_API_KEY
+PORT=5000
+NODE_ENV=development
+```
+ 
+### Environment variables
+ 
+| Variable | Used by | Example placeholder | Notes |
+|---|---|---|---|
+| `MONGODB_URI` | Backend | `mongodb+srv://USER:PASSWORD@CLUSTER.mongodb.net/` | Required. The app uses the `gamingdb` database. |
+| `STEAM_API_KEY` | Backend | `YOUR_STEAM_API_KEY` | Required for Steam import. Created at [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey). |
+| `PORT` | Backend | `5000` | Optional. Defaults to `5000`. |
+| `NODE_ENV` | Backend | `development` | Set to `production` to send cookies only over HTTPS. |
+
+
 ## Prototype progress
 
 Snapshot of `main` at [`2ebec03`](https://github.com/vijayam99/gamingdb/commit/2ebec03336747b1b82c7a20dde94544bbaf1c6a5). The prototype uses React and Vite, an Express API, and MongoDB Atlas.
