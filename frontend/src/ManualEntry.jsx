@@ -15,6 +15,17 @@ export default function ManualEntry({ onCancel, onSignOut })
     const [pending, setPending] = useState(false)
     const [success, setSuccess] = useState('')
     const [error, setError] = useState('')
+    const [fieldErrors, setFieldErrors] = useState({})
+
+    function getInputClass(field)
+    {
+        if (fieldErrors[field])
+        {
+            return 'mt-2 w-full rounded-lg border border-rose-400 bg-slate-950 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-rose-400 focus:outline-2 focus:outline-rose-400'
+        }
+
+        return inputClass
+    }
 
     function handleCancel()
     {
@@ -25,6 +36,7 @@ export default function ManualEntry({ onCancel, onSignOut })
         setGameImage('')
         setError('')
         setSuccess('')
+        setFieldErrors({})
 
         if (onCancel)
         {
@@ -38,12 +50,26 @@ export default function ManualEntry({ onCancel, onSignOut })
         setError('')
         setSuccess('')
 
-        if (!gameName.trim() || !platform)
+        const nextErrors = {}
+
+        if (!gameName.trim())
         {
-            setError('Enter title and platform.')
+            nextErrors.gameName = 'Game title is required.'
+        }
+
+        if (!platform)
+        {
+            nextErrors.platform = 'Platform is required.'
+        }
+
+        if (Object.keys(nextErrors).length > 0)
+        {
+            setFieldErrors(nextErrors)
+            setError('Please fill in the highlighted required fields.')
             return
         }
 
+        setFieldErrors({})
         setPending(true)
         try
         {
@@ -145,9 +171,20 @@ export default function ManualEntry({ onCancel, onSignOut })
                                         maxLength={120}
                                         placeholder="Enter title"
                                         value={gameName}
-                                        onChange={(e) => setGameName(e.target.value)}
-                                        className={inputClass}
+                                        onChange={(e) =>
+                                        {
+                                            setGameName(e.target.value)
+                                            if (fieldErrors.gameName)
+                                            {
+                                                setFieldErrors((prev) => ({ ...prev, gameName: '' }))
+                                            }
+                                        }}
+                                        aria-invalid={Boolean(fieldErrors.gameName)}
+                                        className={getInputClass('gameName')}
                                     />
+                                    {fieldErrors.gameName && (
+                                        <p className="mt-1.5 text-xs text-rose-300">{fieldErrors.gameName}</p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -157,8 +194,16 @@ export default function ManualEntry({ onCancel, onSignOut })
                                     <select
                                         id="platform"
                                         value={platform}
-                                        onChange={(e) => setPlatform(e.target.value)}
-                                        className={inputClass}
+                                        onChange={(e) =>
+                                        {
+                                            setPlatform(e.target.value)
+                                            if (fieldErrors.platform)
+                                            {
+                                                setFieldErrors((prev) => ({ ...prev, platform: '' }))
+                                            }
+                                        }}
+                                        aria-invalid={Boolean(fieldErrors.platform)}
+                                        className={getInputClass('platform')}
                                     >
                                         <option value="">Choose platform</option>
                                         <option value="PC">PC</option>
@@ -167,6 +212,9 @@ export default function ManualEntry({ onCancel, onSignOut })
                                         <option value="Nintendo Switch">Nintendo Switch</option>
                                         <option value="Other">Other</option>
                                     </select>
+                                    {fieldErrors.platform && (
+                                        <p className="mt-1.5 text-xs text-rose-300">{fieldErrors.platform}</p>
+                                    )}
                                 </div>
                             </fieldset>
 
@@ -174,7 +222,7 @@ export default function ManualEntry({ onCancel, onSignOut })
                                 <legend className="mb-3 text-sm font-semibold text-violet-200">Optional details</legend>
                                 <div>
                                     <label htmlFor="hours" className="text-sm font-medium text-slate-200">
-                                            Hours played
+                                        Hours played
                                     </label>
                                     <input
                                         id="hours"
@@ -190,7 +238,7 @@ export default function ManualEntry({ onCancel, onSignOut })
 
                                 <div>
                                     <label htmlFor="completionStatus" className="text-sm font-medium text-slate-200">
-                                            Completion status
+                                        Completion status
                                     </label>
                                     <select
                                         id="completionStatus"

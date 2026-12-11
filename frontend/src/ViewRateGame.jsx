@@ -7,28 +7,50 @@ const inputClass =
 export default function ViewRateGame({ game, onBack, onSignOut })
 {
     const [savedRating, setSavedRating] = useState(game.rating || 0)
+    const [savedStatus, setSavedStatus] = useState(game.completionStatus || 'Not started')
+    const [savedHours, setSavedHours] = useState(game.hours ?? 0)
+
     const [ratingInput, setRatingInput] = useState(game.rating > 0 ? String(game.rating) : '')
+    const [completionStatus, setCompletionStatus] = useState(game.completionStatus || 'Not started')
+    const [hoursInput, setHoursInput] = useState(String(game.hours ?? 0))
 
     const [pending, setPending] = useState(false)
     const [success, setSuccess] = useState('')
     const [error, setError] = useState('')
 
     const sourceLabel = game.source === 'steam' ? 'Imported from Steam' : 'Manual entry'
+    const isManual = game.source !== 'steam'
     const hasAchievements = game.achievements && typeof game.achievements.unlocked === 'number'
 
-    async function handleSaveRating(event)
+    async function handleSaveChanges(event)
     {
         event.preventDefault()
         setError('')
         setSuccess('')
 
-        const trimmed = ratingInput.trim()
-        const numericRating = Number(trimmed)
+        const payload = { completionStatus }
 
-        if (!trimmed || !Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5)
+        // Validate hours
+        const trimmedHours = hoursInput.trim()
+        const numericHours = trimmedHours === '' ? 0 : Number(trimmedHours)
+        if (Number.isNaN(numericHours) || numericHours < 0)
         {
-            setError('Enter a whole number between 1 and 5.')
+            setError('Hours played must be 0 or greater.')
             return
+        }
+        payload.hours = numericHours
+
+        // Validate rating only if the user typed something
+        const trimmedRating = ratingInput.trim()
+        if (trimmedRating !== '')
+        {
+            const numericRating = Number(trimmedRating)
+            if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5)
+            {
+                setError('Rating must be a whole number between 1 and 5.')
+                return
+            }
+            payload.rating = numericRating
         }
 
         setPending(true)
@@ -38,19 +60,24 @@ export default function ViewRateGame({ game, onBack, onSignOut })
             {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ rating: numericRating }),
+                body: JSON.stringify(payload),
             })
 
             const data = await response.json()
 
             if (!response.ok)
             {
-                setError(data.error || 'Could not save rating.')
+                setError(data.error || 'Could not save changes.')
                 return
             }
 
-            setSavedRating(numericRating)
-            setSuccess('Your rating was saved and shown in your library.')
+            if (payload.rating !== undefined)
+            {
+                setSavedRating(payload.rating)
+            }
+            setSavedStatus(payload.completionStatus)
+            setSavedHours(payload.hours)
+            setSuccess('Your progress and rating were saved and shown in your library.')
         }
         catch
         {
@@ -88,6 +115,44 @@ export default function ViewRateGame({ game, onBack, onSignOut })
             setSavedRating(0)
             setRatingInput('')
             setSuccess('Your rating was removed.')
+        }
+        catch
+        {
+            setError('Could not reach the server. Please try again.')
+        }
+        finally
+        {
+            setPending(false)
+        }
+    }
+
+    async function handleDeleteGame()
+    {
+        if (!window.confirm(`Delete "${game.gameName}" from your library?`))
+        {
+            return
+        }
+
+        setError('')
+        setSuccess('')
+        setPending(true)
+
+        try
+        {
+            const response = await fetch(`/api/library/${game._id}`,
+            {
+                method: 'DELETE',
+            })
+
+            const data = await response.json()
+
+            if (!response.ok)
+            {
+                setError(data.error || 'Could not delete game.')
+                return
+            }
+
+            onBack()
         }
         catch
         {
@@ -161,11 +226,11 @@ export default function ViewRateGame({ game, onBack, onSignOut })
                             </h1>
 
                             <p className="text-sm text-slate-300">
-                                {game.platform} &nbsp;|&nbsp; {game.completionStatus} &nbsp;|&nbsp; {sourceLabel}
+                                {game.platform} &nbsp;|&nbsp; {savedStatus} &nbsp;|&nbsp; {sourceLabel}
                             </p>
 
                             <p className="text-sm text-slate-400">
-                                Playtime: {game.hours ?? 0} hours
+                                Playtime: {savedHours} hours
                                 {hasAchievements && (
                                     <> &nbsp;|&nbsp; Achievements: {game.achievements.unlocked} unlocked</>
                                 )}
@@ -179,23 +244,59 @@ export default function ViewRateGame({ game, onBack, onSignOut })
                         </div>
                     </div>
 
-                    <form noValidate onSubmit={handleSaveRating} className="mt-8 space-y-5">
-                        <div className="max-w-xs">
-                            <label htmlFor="ratingInput" className="text-sm font-medium text-slate-200">
-                                Your rating (1-5)
-                            </label>
-                            <input
-                                id="ratingInput"
-                                type="number"
-                                min="1"
-                                max="5"
-                                step="1"
-                                placeholder="1 - 5"
-                                value={ratingInput}
-                                onChange={(e) => setRatingInput(e.target.value)}
-                                disabled={pending}
-                                className={inputClass}
-                            />
+                    <form noValidate onSubmit={handleSaveChanges} className="mt-8 space-y-5">
+                        <div className="grid gap-5 sm:grid-cols-3">
+                            <div>
+                                <label htmlFor="ratingInput" className="text-sm font-medium text-slate-200">
+                                    Your rating (1-5)
+                                </label>
+                                <input
+                                    id="ratingInput"
+                                    type="number"
+                                    min="1"
+                                    max="5"
+                                    step="1"
+                                    placeholder="1 - 5"
+                                    value={ratingInput}
+                                    onChange={(e) => setRatingInput(e.target.value)}
+                                    disabled={pending}
+                                    className={inputClass}
+                                />
+                            </div>
+
+                            <div>
+                                <label htmlFor="statusSelect" className="text-sm font-medium text-slate-200">
+                                    Completion status
+                                </label>
+                                <select
+                                    id="statusSelect"
+                                    value={completionStatus}
+                                    onChange={(e) => setCompletionStatus(e.target.value)}
+                                    disabled={pending}
+                                    className={inputClass}
+                                >
+                                    <option value="Not started">Not started</option>
+                                    <option value="Backlog">Backlog</option>
+                                    <option value="Playing">Playing</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label htmlFor="hoursInput" className="text-sm font-medium text-slate-200">
+                                    Hours played
+                                </label>
+                                <input
+                                    id="hoursInput"
+                                    type="number"
+                                    min="0"
+                                    step="0.1"
+                                    value={hoursInput}
+                                    onChange={(e) => setHoursInput(e.target.value)}
+                                    disabled={pending}
+                                    className={inputClass}
+                                />
+                            </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
@@ -204,7 +305,7 @@ export default function ViewRateGame({ game, onBack, onSignOut })
                                 disabled={pending}
                                 className="rounded-lg bg-violet-300 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-violet-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-60"
                             >
-                                {pending ? 'Saving…' : 'Save Rating'}
+                                {pending ? 'Saving…' : 'Save Changes'}
                             </button>
 
                             <button
@@ -216,6 +317,17 @@ export default function ViewRateGame({ game, onBack, onSignOut })
                                 Remove Rating
                             </button>
                         </div>
+
+                        {isManual && (
+                            <button
+                                type="button"
+                                disabled={pending}
+                                onClick={handleDeleteGame}
+                                className="ml-auto rounded-lg border border-rose-500/40 bg-rose-500/10 px-5 py-2.5 text-sm font-semibold text-rose-300 hover:bg-rose-500/20 focus-visible:outline-2 focus-visible:outline-rose-400 disabled:opacity-50"
+                            >
+                                Delete Game
+                            </button>
+                        )}
 
                         {success && (
                             <div
