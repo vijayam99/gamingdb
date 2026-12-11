@@ -3,6 +3,7 @@ import GameLibrary from './GameLibrary'
 import ManualEntry from './ManualEntry'
 import ProfileSettings from './ProfileSettings'
 import SteamImport from './SteamImport'
+import ViewRateGame from './ViewRateGame'
 import Friends from './Friends'
 import SignedOutHome from './SignedOutHome'
 
@@ -16,6 +17,7 @@ export default function App() {
   const [view, setView] = useState(() =>
     new URLSearchParams(window.location.search).get('view') === 'friends' ? 'friends' : 'library'
   )
+  const [selectedGame, setSelectedGame] = useState(null)
   const signingUp = mode === 'signup'
 
   useEffect(() => {
@@ -149,6 +151,19 @@ export default function App() {
         />
       )
     }
+    if (view === 'view-game' && selectedGame) {
+      return (
+        <ViewRateGame
+          game={selectedGame}
+          onBack={() =>
+          {
+            setSelectedGame(null)
+            setView('library')
+          }}
+          onSignOut={handleSignOut}
+        />
+      )
+    }
 
     return (
       <GameLibrary
@@ -156,7 +171,11 @@ export default function App() {
         onImportSteam={() => setView('steam-import')}
         onEditProfile={() => setView('profile-edit')}
         onFriends={() => setView('friends')}
-        onViewGame={(game) => alert(`View / Rate (UI-04) for ${game.gameName} coming soon.`)}
+        onViewGame={(game) =>
+        {
+          setSelectedGame(game)
+          setView('view-game')
+        }}
         onSignOut={handleSignOut}
       />
     )
