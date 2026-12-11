@@ -93,13 +93,13 @@ Milestone 4 targets **at least 5 of the 8 MVP stories**. The status below reflec
 
 | Story | Current progress | What remains |
 | --- | --- | --- |
-| US-01 · Personalized profiles | A shared profile can display existing profile data. | Build the profile editing flow and verify bio length and avatar format validation. |
+| US-01 · Personalized profiles | Profile editing supports bios, visibility, HTTPS avatar URLs, and PNG/JPEG/WebP/GIF uploads up to 1 MB. Uploaded avatars are saved with the profile. | Verify profile changes and invalid avatar uploads through the complete browser/API flow. |
 | US-02 · Steam library import | The import screen supports selecting and saving games. A live import was reported. | Verify re-import behavior and the private-library and Steam-unavailable cases on the merged app. |
 | US-03 · Manual game entry | The form and API are connected. Saved games appear in My Library. The form rejects blank fields and the API rejects duplicate title/platform pairs. | Check that the form highlights each missing field as specified in Milestone 2. |
 | US-04 · Steam stats and achievements | The Steam preview displays playtime and achievement counts when available. Shared-profile achievement lookup was tested with mocked Steam responses. | Verify live Steam results and how available and unavailable data appear on saved library entries. |
 | US-05 · Game progress and ratings | A player can choose an initial progress status when adding a game. | Connect **View / Rate** to editing, saving, and clearing progress and ratings on existing games. |
 | US-06 · Search and friend requests | Search, send, accept, decline, cancel, and list routes are merged. The PR reports API tests with three accounts. | Connect a browser screen for searching, sending, and accepting requests. |
-| US-07 · Read-only friend profiles | Real games, progress, ratings, and available achievements display in a read-only view. The friends-only flow passed the two-account test. | Verify signed-in public-profile access and live Steam achievements on the merged app. |
+| US-07 · Read-only friend profiles | The Friends tab links to access-checked friend profiles showing available bio, avatar, games, progress, ratings, and achievements. The friends-only flow passed the two-account test. | Verify signed-in public-profile access and live Steam achievements on the merged app. |
 | US-08 · Public profiles for visitors | The current profile API requires a signed-in session. | Add signed-out access to public profiles, with login prompts for restricted profiles and protected actions. |
 
 ## Run locally

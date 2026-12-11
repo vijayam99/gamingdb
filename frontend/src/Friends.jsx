@@ -353,7 +353,17 @@ export default function Friends({ onLibrary, onEditProfile, onSignOut }) {
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/50 p-3"
                 >
                   <span className="flex min-w-0 items-center gap-2.5 font-medium text-slate-100">
-                    <UserRound className="size-8 shrink-0 rounded-lg bg-violet-400/15 p-1.5 text-violet-200" aria-hidden="true" />
+                    <span className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-violet-400/15">
+                      <UserRound className="size-full p-1.5 text-violet-200" aria-hidden="true" />
+                      {friend.avatarUrl && (
+                        <img
+                          src={friend.avatarUrl}
+                          alt=""
+                          onError={(event) => { event.currentTarget.hidden = true }}
+                          className="absolute inset-0 size-full object-cover"
+                        />
+                      )}
+                    </span>
                     <span className="wrap-break-word">{friend.username}</span>
                   </span>
                   <a

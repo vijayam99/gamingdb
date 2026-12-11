@@ -25,7 +25,7 @@ const User = mongoose.model('User', new mongoose.Schema({
   passwordHash: { type: String, required: true, select: false },
   // Vijayam Gupta: Keep existing accounts' libraries friends-only by default for US-07.
   bio: { type: String, default: '', maxlength: 1000 },
-  avatarUrl: { type: String, default: '', maxlength: 2048 },
+  avatarUrl: { type: String, default: '', maxlength: 1400000 },
   profileVisibility: { type: String, enum: ['Public', 'Friends-Only'], default: 'Friends-Only' },
 }))
 
