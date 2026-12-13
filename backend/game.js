@@ -12,6 +12,11 @@ const gameSchema = new mongoose.Schema({
   // Vijayam Gupta: Keep the Steam identifiers needed to look up achievements for US-07.
   steamId: { type: String, select: false },
   steamAppId: { type: Number, select: false },
+  achievements: 
+  {
+    unlocked: { type: Number, default: null },
+    total: { type: Number, default: null },
+  },
 }, { timestamps: true })
 
 // Vijayam Gupta: Reject duplicate games per user and platform through the shared model.

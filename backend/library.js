@@ -2,9 +2,10 @@ const express = require('express')
 const mongoose = require('mongoose')
 
 const allowedPlatforms = ['PC', 'PlayStation', 'Xbox', 'Nintendo Switch', 'Other']
-const allowedStatuses = ['Not started', 'Playing', 'Completed']
+const allowedStatuses = ['Not started', 'Backlog', 'Playing', 'Completed']
 
 const LibraryEntry = require('./game')
+const { getLibraryAchievements } = require('./steam-route')
 
 const router = express.Router()
 const parseLibraryJson = express.json({ limit: '16kb' })
@@ -14,8 +15,31 @@ const parseLibraryJson = express.json({ limit: '16kb' })
 // GET /api/library
 router.get('/', async (req, res) =>
 {
-    const entries = await LibraryEntry.find({ user: req.userId }).sort({ createdAt: -1 })
-    return res.json({ entries })
+    try
+    {
+        const rawEntries = await LibraryEntry.find({ user: req.userId })
+            .select('+steamId +steamAppId')
+            .sort({ createdAt: -1 })
+            .lean()
+
+        const achievementList = await getLibraryAchievements(rawEntries)
+
+        const entries = rawEntries.map((entry, index) =>
+        {
+            const { steamId, steamAppId, ...publicEntry } = entry
+            return {
+                ...publicEntry,
+                achievements: achievementList[index] || null,
+            }
+        })
+
+        return res.json({ entries })
+    }
+    catch (err)
+    {
+        console.error('Error loading library:', err)
+        return res.status(500).json({ error: 'Could not load game library.' })
+    }
 })
 
 // POST /api/library
@@ -122,6 +146,36 @@ router.patch('/:id', async (req, res) =>
     {
         console.error('Error updating game:', err)
         return res.status(500).json({ error: 'Could not update game.' })
+    }
+})
+
+router.delete('/:id', async (req, res) =>
+{
+    try
+    {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id))
+        {
+            return res.status(400).json({ error: 'Invalid game ID.' })
+        }
+
+        const deleted = await LibraryEntry.findOneAndDelete(
+        {
+            _id: req.params.id,
+            user: req.userId,
+            source: 'manual',
+        })
+
+        if (!deleted)
+        {
+            return res.status(404).json({ error: 'Manual game not found in your library.' })
+        }
+
+        return res.json({ deletedId: deleted._id })
+    }
+    catch (err)
+    {
+        console.error('Error deleting game:', err)
+        return res.status(500).json({ error: 'Could not delete game.' })
     }
 })
 
